@@ -152,6 +152,7 @@ function displayScores() {
     });
 }
 
+// selects a random paragraph from the list
 function selectRandomParagraph() {
     const index = Math.floor(Math.random() * paragraphs.length);
 
@@ -159,12 +160,14 @@ function selectRandomParagraph() {
     return paragraphs[index];
 }
 
+// loads selected paragraph into the orgin box
 function loadNewParagraph() {
     console.warn("Loading new paragraph.")
     originText = selectRandomParagraph();
     originTextElement.textContent = originText;
 }
 
+//button function to clear scores
 document.getElementById("clearScores").addEventListener("click", () => {
     localStorage.removeItem("scores");
     displayScores();
