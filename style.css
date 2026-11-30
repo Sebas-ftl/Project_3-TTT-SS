@@ -186,3 +186,23 @@ body {
     color: white;
     background-color: #E95D0F;
 }
+
+.scoreboard {
+    padding: 1em 2em;
+    color: #ffffff;
+    text-align: center;
+    background: #429890;
+}
+
+/*--------------------------------------------------------------
+color visual feedback
+--------------------------------------------------------------*/
+.correct {
+    border: 5px solid rgb(79, 106, 226);
+}
+.incorrect {
+    border: 5px solid rgb(255, 0, 0);
+}
+.complete {
+    border: 5px solid rgb(26, 196, 26);
+}

@@ -1,23 +1,177 @@
 const testWrapper = document.querySelector(".test-wrapper");
 const testArea = document.querySelector("#test-area");
-const originText = document.querySelector("#origin-text p").innerHTML;
+const originTextElement = document.querySelector("#origin-text p");
 const resetButton = document.querySelector("#reset");
 const theTimer = document.querySelector(".timer");
+const leaderboard = document.querySelector("#highscores");
+const paragraphs = [
+    "The quick brown fox jumps over the lazy dog while a gentle breeze moves through the trees. Birds circle overhead and the afternoon sun casts long shadows across the grass.",
+
+    "Learning to type quickly takes patience and consistent practice. Many people begin by focusing on accuracy before increasing speed, which often leads to better results in the long run.",
+
+    "Technology continues to influence everyday life in countless ways. From smartphones and laptops to smart appliances and vehicles, software now plays a major role in modern routines.",
+
+    "A small fishing boat drifted slowly across the calm water as clouds gathered near the horizon. The quiet sound of waves against the hull created a peaceful atmosphere.",
+
+    "Database design requires careful planning to ensure that information is stored efficiently and accurately. A well-structured database helps reduce redundancy while maintaining data integrity."
+];
+
+// timer vars
+let startTime;
+let timerID;
+
+// universal elapsed time
+let currentElapsed = 0; 
+
+// selected paragraph
+let originText ="";
+
+//start timer
+function startTimer() {
+    console.log("Timer started")
+
+    startTime = performance.now();
+    timerID = setInterval(() => {
+        currentElapsed = performance.now() - startTime;
+
+    //formatting
+    theTimer.textContent = formatTime(currentElapsed);
+    }, 10);
+}
+
+// function to format the time mm:ss.ms
+function formatTime(elapsed) {
+    const minutes = Math.floor(elapsed / 60000);
+    const seconds = Math.floor((elapsed % 60000) / 1000);
+    const milliseconds = Math.floor((elapsed %1000) / 10);
+
+    //formatting
+    return(
+        `${String(minutes).padStart(2, '0')}:` +
+        `${String(seconds).padStart(2, '0')}.` +
+        `${String(milliseconds).padStart(2, '0')}`
+    );
+}
+
+//ends timer
+function stopTimer() {
+    clearInterval(timerID);
+    timerID = null;
+    console.warn("Timer Stopped");
+}
+
+// star over button function
+function userStartOver() {
+    //cleaning
+    clearInterval(timerID);
+
+    timerID = undefined;
+    startTime = null;
+    testArea.value = null;
+    currentElapsed = 0;
+    theTimer.textContent = "00:00.00";
+    
+    testArea.classList.remove("complete");
+    testArea.classList.remove("correct");
+    testArea.classList.remove("incorrect");
+
+    //setting
+    loadNewParagraph();
+
+    console.log("Start over clicked");
+}
+
+//button click listener
+resetButton.addEventListener("click", userStartOver);
+
+// text box listener
+testArea.addEventListener("input", () => {
+    const userInput = testArea.value;
+    // if no running timer start one
+    if (!timerID) {
+        startTimer();
+    }
+
+    // if text match end game
+    if (userInput == originText){
+        stopTimer();
+
+        saveScore(currentElapsed);
+        console.log("Matched! Round over");
+        testArea.classList.add("complete");
+    }
+
+    // round in progress
+    else {
+        //if not matching
+        if (! originText.startsWith(userInput)) {
+            console.log("break detected");
+            testArea.classList.remove("correct");
+            testArea.classList.add("incorrect");
+        }
+        
+        // if no mistakes so far
+        else if (originText.startsWith(userInput)) {
+            testArea.classList.add("correct");
+            testArea.classList.remove("incorrect");
+        }
+
+        // sends round info to console
+        console.group("Current Round");
+        console.log(`User text: ${userInput}`);
+        console.log(`String: ${originText}`);
+        console.groupEnd();
+    }
+});
+
+//  takes a time and saves to JSON
+function saveScore(score) {
+    console.log("Saving score: ", formatTime(score));
+
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+    
+    scores.push(score);
+    scores.sort((a,b) => a-b);
+    scores = scores.slice(0,3);
+
+    localStorage.setItem("scores", JSON.stringify(scores));
+
+    displayScores();
+}
+
+// takes score from JSON formats it and shows on leaderboard
+function displayScores() {
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+    leaderboard.innerHTML = "";
+
+    scores.forEach(score => {
+        const li = document.createElement("li");
+
+        li.textContent = formatTime(score);
+        leaderboard.appendChild(li);
+    });
+}
+
+function selectRandomParagraph() {
+    const index = Math.floor(Math.random() * paragraphs.length);
+
+    console.log("selected position",index);
+    return paragraphs[index];
+}
+
+function loadNewParagraph() {
+    console.warn("Loading new paragraph.")
+    originText = selectRandomParagraph();
+    originTextElement.textContent = originText;
+}
+
+document.getElementById("clearScores").addEventListener("click", () => {
+    localStorage.removeItem("scores");
+    displayScores();
+});
 
 
-// Add leading zero to numbers 9 or below (purely for aesthetics):
+// init
+displayScores();
+loadNewParagraph();
 
-
-// Run a standard minute/second/hundredths timer:
-
-
-// Match the text entered with the provided text on the page:
-
-
-// Start the timer:
-
-
-// Reset everything:
-
-
-// Event listeners for keyboard input and the reset button:
