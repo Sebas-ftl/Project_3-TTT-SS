@@ -4,6 +4,8 @@ const originTextElement = document.querySelector("#origin-text p");
 const resetButton = document.querySelector("#reset");
 const theTimer = document.querySelector(".timer");
 const leaderboard = document.querySelector("#highscores");
+const errorCount = document.querySelector("#errors");
+const wpmDisplay = document.querySelector("#wpm");
 const paragraphs = [
     "The quick brown fox jumps over the lazy dog while a gentle breeze moves through the trees. Birds circle overhead and the afternoon sun casts long shadows across the grass.",
 
@@ -26,16 +28,27 @@ let currentElapsed = 0;
 // selected paragraph
 let originText ="";
 
+//error count
+let ecount = 0;
+let echeck = false;
+
+// game complete
+let completed = false;
+
 //start timer
 function startTimer() {
-    console.log("Timer started")
+    console.log("Timer started");
 
     startTime = performance.now();
     timerID = setInterval(() => {
         currentElapsed = performance.now() - startTime;
 
-    //formatting
-    theTimer.textContent = formatTime(currentElapsed);
+        //formatting
+        theTimer.textContent = formatTime(currentElapsed);
+
+        //wpm displau update
+        const currentWPM = calculateWPM(testArea.value.length, currentElapsed);
+        wpmDisplay.textContent = currentWPM;
     }, 10);
 }
 
@@ -53,22 +66,29 @@ function formatTime(elapsed) {
     );
 }
 
-//ends timer
+//end timer
 function stopTimer() {
     clearInterval(timerID);
     timerID = null;
+
     console.warn("Timer Stopped");
 }
 
 // star over button function
 function userStartOver() {
+    console.warn("restarting variables")
     //cleaning
     clearInterval(timerID);
 
     timerID = undefined;
     startTime = null;
     testArea.value = null;
+    completed = false;
+    echeck= false;
+    ecount= 0;
     currentElapsed = 0;
+    errorCount.textContent = 0;
+    wpmDisplay.textContent = 0;
     theTimer.textContent = "00:00.00";
     
     testArea.classList.remove("complete");
@@ -78,7 +98,7 @@ function userStartOver() {
     //setting
     loadNewParagraph();
 
-    console.log("Start over clicked");
+    console.log("reset");
 }
 
 //button click listener
@@ -86,41 +106,52 @@ resetButton.addEventListener("click", userStartOver);
 
 // text box listener
 testArea.addEventListener("input", () => {
-    const userInput = testArea.value;
-    // if no running timer start one
-    if (!timerID) {
-        startTimer();
-    }
-
-    // if text match end game
-    if (userInput == originText){
-        stopTimer();
-
-        saveScore(currentElapsed);
-        console.log("Matched! Round over");
-        testArea.classList.add("complete");
-    }
-
-    // round in progress
-    else {
-        //if not matching
-        if (! originText.startsWith(userInput)) {
-            console.log("break detected");
-            testArea.classList.remove("correct");
-            testArea.classList.add("incorrect");
-        }
-        
-        // if no mistakes so far
-        else if (originText.startsWith(userInput)) {
-            testArea.classList.add("correct");
-            testArea.classList.remove("incorrect");
+    if(completed == false) {
+        const userInput = testArea.value;
+        // if no running timer start one
+        if (!timerID) {
+            startTimer();
         }
 
-        // sends round info to console
-        console.group("Current Round");
-        console.log(`User text: ${userInput}`);
-        console.log(`String: ${originText}`);
-        console.groupEnd();
+        // if text match end game
+        if (userInput == originText){
+            stopTimer();
+            const finalWPM = calculateWPM(originText.length, currentElapsed);
+
+            completed = true;
+            wpmDisplay.textContent = finalWPM;
+            saveScore(currentElapsed);
+            console.log("Matched! Round over");
+            testArea.classList.add("complete");
+        }
+
+        // round in progress
+        else {
+            //if not matching
+            if (! originText.startsWith(userInput)) {
+                console.log("break detected");
+                if (echeck == false) {
+                    errorCount.textContent= ++ecount;
+                }
+
+                echeck = true;
+                testArea.classList.remove("correct");
+                testArea.classList.add("incorrect");
+            }
+            
+            // if no mistakes so far
+            else if (originText.startsWith(userInput)) {
+                echeck = false;
+                testArea.classList.add("correct");
+                testArea.classList.remove("incorrect");
+            }
+
+            // sends round info to console
+            console.group("Current Round");
+            console.log(`User text: ${userInput}`);
+            console.log(`String: ${originText}`);
+            console.groupEnd();
+        }
     }
 });
 
@@ -144,12 +175,17 @@ function displayScores() {
     let scores = JSON.parse(localStorage.getItem("scores")) || [];
     leaderboard.innerHTML = "";
 
-    scores.forEach(score => {
+    for (let i = 0; i < 3; i++) {
         const li = document.createElement("li");
 
-        li.textContent = formatTime(score);
+        if (i < scores.length) {
+            li.textContent = formatTime(scores[i]);
+        } else {
+            li.textContent = "---";
+        }
+
         leaderboard.appendChild(li);
-    });
+    }
 }
 
 // selects a random paragraph from the list
@@ -167,11 +203,22 @@ function loadNewParagraph() {
     originTextElement.textContent = originText;
 }
 
-//button function to clear scores
+// button function to clear scores
 document.getElementById("clearScores").addEventListener("click", () => {
     localStorage.removeItem("scores");
     displayScores();
 });
+
+// calculate wpm
+function calculateWPM(characters, elapsedMs) {
+    const minutes = elapsedMs / 60000;
+
+    if (minutes === 0) {
+        return 0;
+    }
+
+    return Math.round((characters / 5) / minutes);
+}
 
 
 // init

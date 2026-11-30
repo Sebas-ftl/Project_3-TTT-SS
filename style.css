@@ -194,6 +194,30 @@ body {
     background: #429890;
 }
 
+#leaderstats {
+    padding: 0 14em;
+}
+
+.userstats{
+    background-color: #0D1B2E;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 2em 10em;
+}
+
+#wpm-container h2, #error-container h2 {
+    margin: 0;
+}
+
+#wpm-container #wpm, #error-container #errors {
+    text-align: center;
+    font-weight: bold;
+    font-size: 30px;
+    margin: 0;
+}
+
 /*--------------------------------------------------------------
 color visual feedback
 --------------------------------------------------------------*/
